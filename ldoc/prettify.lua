@@ -110,16 +110,15 @@ end
 
 local lxsh
 
-local lxsh_highlighers = {bib=true,c=true,lua=true,sh=true}
-
 function prettify.code (lang,fname,code,initial_lineno,pre)
    if not lxsh then
       return prettify.lua (lang,fname, code, initial_lineno, pre)
    else
-      if not lxsh_highlighers[lang] then
-         lang = 'lua'
+      local ok, highlighter = pcall(function() return lxsh.highlighters[lang] end)
+      if not ok then
+         return prettify.lua (lang,fname, code, initial_lineno, pre)
       end
-      code = lxsh.highlighters[lang](code, {
+      code = highlighter(code, {
          formatter = lxsh.formatters.html,
          external = true
       })
