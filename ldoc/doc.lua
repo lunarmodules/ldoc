@@ -214,6 +214,21 @@ local function init_within_section (mod,name)
    return name
 end
 
+local function is_dotted_class_function (mod,item,name)
+   local tags = item.tags
+   if mod.type ~= 'classmod' or item.type ~= 'function' or not item.inferred
+      or item.file.lang ~= require('ldoc.lang').lua
+      or item.name ~= mod.mod_name..'.'..name or name:match '^__'
+      or tags.static or tags.constructor or tags.classmethod or not item.formal_args then
+      return false
+   end
+   -- Keep method notation when the documented parameters omit a receiver.
+   for i,arg in ipairs(item.formal_args) do
+      if item.params[i] ~= arg then return false end
+   end
+   return true
+end
+
 function File:finish()
    local this_mod
    local items = self.items
@@ -318,6 +333,10 @@ function File:finish()
             end
             -- if that's the mod_name, then we want to only use 'foo'
             if mod == this_mod.mod_name and this_mod.tags.pragma ~= 'nostrip' then
+               -- Show the Lua declaration but keep the existing name for links and anchors.
+               if is_dotted_class_function(this_mod,item,fname) then
+                  item.display_name = item.name
+               end
                item.name = fname
             end
 
