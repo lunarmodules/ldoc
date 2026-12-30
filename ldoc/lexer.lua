@@ -66,6 +66,9 @@ local function sdump(tok,options)
     return "string",tok
 end
 
+-- Only single backticks delimit references. Runs of backticks may be code fences.
+lexer.backtick_pattern = '%f[`]`([^`]+)`%f[^`]'
+
 -- strings enclosed in back ticks
 local function bdump(tok,options)
     if options and options.string then
@@ -302,7 +305,7 @@ function lexer.lua(s,filter,options)
             {STRING3,sdump},
             {STRING1,sdump},
             {STRING2,sdump},
-            {'^`[^`]+`',bdump},
+            {'^'..lexer.backtick_pattern,bdump},
             {'^%-%-%[(=*)%[.-%]%1%]',cdump},
             {'^%-%-.-\n',cdump},
             {'^%-%-.-$',cdump},

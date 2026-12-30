@@ -4,6 +4,7 @@
 -- be the general module for managing other formats as well.
 
 local doc = require 'ldoc.doc'
+local lexer = require 'ldoc.lexer'
 local utils = require 'pl.utils'
 local stringx = require 'pl.stringx'
 local prettify = require 'ldoc.prettify'
@@ -52,7 +53,7 @@ local function resolve_inline_references (ldoc, txt, item, plain)
       return res
    end))
    if backtick_references then
-      res  = res:gsub('`([^`]+)`',function(name)
+      res  = res:gsub(lexer.backtick_pattern,function(name)
          local ref,_ = markup.process_reference(name)
          local label = name
          if name and do_escape then
@@ -157,12 +158,14 @@ local function process_multiline_markdown(ldoc, txt, F, filename, deflang)
          line = getline()
       end
       if line then
-         local fence = line:match '^```(.*)'
+         local fence, lang = line:match '^(```+)(.*)'
+         indent, line = indent_line(line)
          if fence then
-            local plain = fence==''
+            local plain = lang == ''
+            local closing = '^'..fence..'`*%s*$'
             line = getline()
             local code = {}
-            while not line:match '^```' do
+            while line and not line:match(closing) do
                if not plain then
                   append(code, line)
                else
@@ -170,12 +173,9 @@ local function process_multiline_markdown(ldoc, txt, F, filename, deflang)
                end
                line = getline()
             end
-            pretty_code (code,fence)
+            pretty_code (code,lang)
             line = getline() -- skip fence
-            if not line then break end
-         end
-         indent, line = indent_line(line)
-         if indent >= 4 then -- indented code block
+         elseif indent >= 4 then -- indented code block
             local code = {}
             local plain
             while indent >= 4 or blank(line) do
