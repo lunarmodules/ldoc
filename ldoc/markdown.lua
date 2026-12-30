@@ -355,7 +355,9 @@ end
 local function protect_range(text, start, stop)
 	local s = text:sub(start, stop)
 	local h = hash(s)
-	PD.blocks[h] = s
+	-- Inner blocks are already complete. Expand their keys once, before
+	-- storing the outer block, so restoration never depends on table order.
+	PD.blocks[h] = s:gsub(HASH.identifier .. "%d+X", PD.blocks)
 	text = text:sub(1,start) .. h .. text:sub(stop)
 	return text
 end
@@ -382,21 +384,6 @@ local function protect(text)
 	text = protect_matches(text, {"\n<!%-%-.-%-%->[ \t]*\n"})
 	return text
 end
-
--- Returns true if the string s is a hash resulting from protection
-local function is_protected(s)
-	return PD.blocks[s]
-end
-
--- Unprotects the specified text by expanding all the nonces
-local function unprotect(text)
-	for k,v in pairs(PD.blocks) do
-		v = v:gsub("%%", "%%%%")
-		text = text:gsub(k, v)
-	end
-	return text
-end
-
 
 ----------------------------------------------------------------------
 -- Block transform
@@ -470,9 +457,9 @@ local function classify(line)
 		return info
 	end
 
-	if is_protected(line) then
+	if PD.blocks[line] then
 		info.type = "raw"
-		info.html = unprotect(line)
+		info.html = PD.blocks[line]
 		return info
 	end
 

@@ -46,3 +46,16 @@ assert(#blocks == 2 and blocks[1] == plain and blocks[2] == example, html)
 
 html = render('```\n<plain> & </code></pre>\n```', file)
 assert(html:match('^%s*<pre><code>&lt;plain&gt; &amp; &lt;/code&gt;&lt;/pre&gt;\n</code></pre>%s*$'), html)
+
+-- Raw HTML can protect an already protected fence. Restore only generated keys.
+local before = '<div>Before</div>\n\n'
+local after = '\n\n<div>\nAfter\n</div>'
+local function check_mixed(fence, body)
+   local result = render(before..fence..'\n'..body..fence..after, file)
+   local expected = before..'<pre><code>'..body..'</code></pre>'..after
+   assert(result:find(expected, 1, true), result)
+end
+
+check_mixed('```', 'x\n')
+check_mixed('``````', example)
+check_mixed('````', 'HASH018X HASH118X %1 %%\n')
