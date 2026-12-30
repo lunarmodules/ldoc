@@ -1009,8 +1009,10 @@ The _sections_ of a document (the second-level headings) are also references.
 This particular section you are reading can be referred to as `@{\manual.md.Readme_files}` - the rule is that any non-alphabetic character is replaced by an underscore.
 
 Any indented blocks are assumed to be Lua, unless their first line is `@plain`.
-New with 1.4 is github-markdown-style fenced code blocks, which start with three backticks optionally followed by a language.
-The code continues until another three backticks is found: the language can be `c`, `cpp` or `cxx` for C/C++, anything else is Lua.
+A fenced code block starts with at least three backticks in the first column, optionally followed by a language.
+Close it with at least as many backticks in the first column, followed only by whitespace.
+For example, use four backticks around a Markdown example that contains triple backticks.
+Use `c`, `cpp` or `cxx` for C/C++ highlighting. Other language labels use Lua highlighting.
 
 ## Tag Modifiers
 

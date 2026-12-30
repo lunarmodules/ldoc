@@ -18,3 +18,7 @@ end
 for _,d in ipairs{'tests','tests/example','tests/md-test'} do
    run(d)
 end
+
+if not arg[1] then
+   dofile 'tests/md-test/fences.lua'
+end

@@ -355,7 +355,9 @@ end
 local function protect_range(text, start, stop)
 	local s = text:sub(start, stop)
 	local h = hash(s)
-	PD.blocks[h] = s
+	-- Inner blocks are already complete. Expand their keys once, before
+	-- storing the outer block, so restoration never depends on table order.
+	PD.blocks[h] = s:gsub(HASH.identifier .. "%d+X", PD.blocks)
 	text = text:sub(1,start) .. h .. text:sub(stop)
 	return text
 end
@@ -382,21 +384,6 @@ local function protect(text)
 	text = protect_matches(text, {"\n<!%-%-.-%-%->[ \t]*\n"})
 	return text
 end
-
--- Returns true if the string s is a hash resulting from protection
-local function is_protected(s)
-	return PD.blocks[s]
-end
-
--- Unprotects the specified text by expanding all the nonces
-local function unprotect(text)
-	for k,v in pairs(PD.blocks) do
-		v = v:gsub("%%", "%%%%")
-		text = text:gsub(k, v)
-	end
-	return text
-end
-
 
 ----------------------------------------------------------------------
 -- Block transform
@@ -470,9 +457,9 @@ local function classify(line)
 		return info
 	end
 
-	if is_protected(line) then
+	if PD.blocks[line] then
 		info.type = "raw"
-		info.html = unprotect(line)
+		info.html = PD.blocks[line]
 		return info
 	end
 
@@ -1109,8 +1096,21 @@ link_database = {}
 
 -- Main markdown processing function
 local function markdown(text)
-	init_hash(text)
+	-- LDoc can supply lines with plain fences marked for protection before cleanup.
+	local lines = type(text) == "table" and text
+	init_hash(lines and table.concat(lines, "\n") or text)
+	PD.blocks = {} -- Block keys belong to this document only.
 	init_escape_table()
+
+	if lines then
+		for _,i in ipairs(lines.fences) do
+			local html = "<pre><code>" .. encode_code(lines[i]) .. "</code></pre>"
+			local key = hash(html)
+			PD.blocks[key] = html
+			lines[i] = key
+		end
+		text = table.concat(lines, "\n")
+	end
 
 	text = cleanup(text)
 	text = protect(text)
