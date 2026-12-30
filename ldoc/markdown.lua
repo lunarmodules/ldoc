@@ -1109,8 +1109,21 @@ link_database = {}
 
 -- Main markdown processing function
 local function markdown(text)
-	init_hash(text)
+	-- LDoc can supply lines with plain fences marked for protection before cleanup.
+	local lines = type(text) == "table" and text
+	init_hash(lines and table.concat(lines, "\n") or text)
+	PD.blocks = {} -- Block keys belong to this document only.
 	init_escape_table()
+
+	if lines then
+		for _,i in ipairs(lines.fences) do
+			local html = "<pre><code>" .. encode_code(lines[i]) .. "</code></pre>"
+			local key = hash(html)
+			PD.blocks[key] = html
+			lines[i] = key
+		end
+		text = table.concat(lines, "\n")
+	end
 
 	text = cleanup(text)
 	text = protect(text)
