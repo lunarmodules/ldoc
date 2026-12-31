@@ -83,6 +83,7 @@ Here are all the tags known to LDoc:
   * **@function**, **@lfunction**. Functions inside a module
   * **@param**  formal arguments of a function (multiple)
   * **@return** returned values of a function (multiple)
+  * **@summary**, **@description** extend the summary and description, which are otherwise taken from the text before the first tag
   * **@raise** unhandled error thrown by this function
   * **@local** explicitly marks a function as not being exported (unless `--all`)
   * **@see** reference other documented items

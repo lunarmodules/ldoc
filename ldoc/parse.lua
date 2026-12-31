@@ -201,7 +201,14 @@ local function extract_tags (s,args)
          value = strip(value)
       end
 
-      tags:add(tag,value,modifiers)
+      -- the preamble has already set these two; extend its text, since they must stay strings
+      if tag == 'summary' then
+         tags.summary = tools.join(' ',tags.summary,value)
+      elseif tag == 'description' then
+         tags.description = tools.join('\n\n',tags.description,value)
+      else
+         tags:add(tag,value,modifiers)
+      end
    end
    return tags --Map(tags)
 end
