@@ -580,9 +580,19 @@ ldoc.markup = markup.create(ldoc, args.format, args.pretty, ldoc.user_keywords)
 -- They define an item 'body' field (containing the file's text) and a 'postprocess'
 -- field which is used later to convert them into HTML. They may contain @{ref}s.
 
+local topic_names = {}
+
 local function add_special_project_entity (f,tags,process)
    local F = File(f)
    tags.name = path.basename(f)
+   if tags.class == 'topic' then
+      -- the name gives the output file, so topics from different directories
+      -- which share a file name must not share a name
+      if topic_names[tags.name] then
+         tags.name = path.relpath(f):gsub('^[%./\\]+',''):gsub('[/\\:]','_')
+      end
+      topic_names[tags.name] = true
+   end
    local text = utils.readfile(f)
    local item = F:new_item(tags,1)
    if process then
