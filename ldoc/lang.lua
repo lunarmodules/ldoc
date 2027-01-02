@@ -115,7 +115,11 @@ function Lua:find_module(tok,t,v)
    -- are not clobbered if `res` is false-y.
    local st, sv
    res,st,sv = self:search_for_token(tok,'iden','module',t,v)
-   if not res then return nil,t,v end
+   if not res then
+      -- the search stopped on a doc comment: hand it back so it gets parsed
+      if st then return nil,st,sv end
+      return nil,t,v
+   end
    return self:parse_module_call(tok,st,sv)
 end
 
