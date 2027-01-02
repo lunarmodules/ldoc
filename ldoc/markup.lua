@@ -125,6 +125,7 @@ local function process_multiline_markdown(ldoc, txt, F, filename, deflang)
    local err_item = {
       warning = function (self,msg)
          io.stderr:write(filename..':'..L..': '..msg,'\n')
+         doc.Item.had_warning = true
       end
    }
    local get = stringx.lines(txt)
